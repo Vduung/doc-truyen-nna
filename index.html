@@ -98,15 +98,27 @@
       margin-bottom: 1.35em;
       text-align: justify;
       position: relative;
+      overflow-wrap: break-word;
     }
 
-    .reader-prose p:first-of-type::first-letter {
+    @media (max-width: 639px) {
+      .reader-prose p {
+        text-align: left;
+        margin-bottom: 1.2em;
+      }
+    }
+    .mobile-sim-container .reader-prose p {
+      text-align: left;
+      margin-bottom: 1.2em;
+    }
+
+    .reader-prose p.has-dropcap::first-letter {
       font-family: 'Playfair Display', Georgia, serif;
       float: left;
-      font-size: 3.1em;
-      line-height: 0.85;
-      padding-right: 0.14em;
-      padding-top: 0.06em;
+      font-size: 2.65em;
+      line-height: 0.88;
+      padding-right: 0.12em;
+      padding-top: 0.05em;
       font-weight: 600;
       color: var(--accent);
     }
@@ -173,8 +185,17 @@
     #hubView, #detailView, #readerWorkspace {
       padding-top: calc(4.75rem + env(safe-area-inset-top));
     }
+    #bottomBar {
+      padding-bottom: max(0.6rem, env(safe-area-inset-bottom));
+    }
     #mobileReaderBar {
-      padding-bottom: max(0.5rem, env(safe-area-inset-bottom));
+      padding-bottom: max(0.35rem, env(safe-area-inset-bottom));
+    }
+    #drawerBody, #modalBody {
+      padding-bottom: max(1.25rem, env(safe-area-inset-bottom));
+    }
+    #toastEl {
+      top: calc(4.5rem + env(safe-area-inset-top));
     }
     .ios-touch-btn {
       min-width: 42px;
@@ -185,7 +206,13 @@
     }
     @media (max-width: 1023px) {
       body.is-reading #readerWorkspace {
-        padding-bottom: calc(5.5rem + env(safe-area-inset-bottom));
+        padding-bottom: calc(8.25rem + env(safe-area-inset-bottom));
+      }
+      #ttsMiniBar {
+        bottom: calc(7.75rem + env(safe-area-inset-bottom));
+        right: 0.75rem;
+        left: 0.75rem;
+        justify-content: space-between;
       }
     }
 
@@ -198,7 +225,7 @@
 <body data-theme="celadon">
   <div id="appRoot" class="min-h-screen flex flex-col relative">
     <!-- Top Navigation Bar -->
-    <header id="topBar" class="fixed top-0 left-0 right-0 z-30 border-b surface-card/95 backdrop-blur-md transition-all duration-300 px-2.5 sm:px-5 flex items-center justify-between gap-2">
+    <header id="topBar" class="fixed top-0 left-0 right-0 z-30 border-b surface-card/95 backdrop-blur-md transition-all duration-300 px-2.5 sm:px-5 flex items-center justify-between gap-2 max-w-full overflow-hidden">
       <div class="flex items-center gap-1.5 sm:gap-2.5 min-w-0 flex-1">
         <button id="btnGoHome" class="ios-touch-btn px-2 rounded-xl hover:bg-black/5 shrink-0 gap-2" title="Trang chủ" aria-label="Về trang chủ">
           <span class="w-8 h-8 rounded-lg bg-[#b8433e] text-[#faf7f2] font-display font-bold text-sm flex items-center justify-center shrink-0 shadow-sm">Đ</span>
@@ -526,7 +553,7 @@
     </section>
 
     <!-- ==================== VIEW 3: READER WORKSPACE ==================== -->
-    <main id="readerWorkspace" class="hidden flex-1 pt-20 pb-24 px-4 sm:px-8 flex gap-6 justify-center relative">
+    <main id="readerWorkspace" class="hidden flex-1 pt-20 pb-24 px-5 sm:px-8 flex gap-6 justify-center relative">
       <article id="primaryPane" class="w-full transition-all duration-200 relative">
         <div id="chapterHeader" class="reader-prose mb-8 pb-5 border-b" style="border-color: var(--border-color);">
           <div class="flex items-center justify-between gap-2 mb-2">
@@ -561,23 +588,54 @@
       </article>
     </main>
 
-    <!-- Bottom Scrubber Bar -->
-    <footer id="bottomBar" class="hidden fixed bottom-0 left-0 right-0 z-30 border-t surface-card/95 backdrop-blur transition-all duration-300 px-4 py-2.5">
+    <!-- Bottom Scrubber Bar + Mobile Quick Bar -->
+    <footer id="bottomBar" class="hidden fixed bottom-0 left-0 right-0 z-30 border-t surface-card/95 backdrop-blur transition-all duration-300 px-3 sm:px-4 pt-2">
       <div class="max-w-4xl mx-auto flex flex-col gap-1.5">
-        <div class="flex items-center gap-3">
-          <span id="progressChapterLabel" class="text-xs font-medium truncate max-w-[160px] sm:max-w-[260px]">Chương 1</span>
-          <input id="progressSlider" type="range" min="0" max="100" value="0" class="flex-1 accent-[#b8433e] cursor-pointer h-1.5" aria-label="Thanh tiến độ đọc" />
-          <span id="progressPercentLabel" class="text-xs font-mono w-12 text-right">0%</span>
+        <div class="flex items-center gap-2.5 sm:gap-3">
+          <span id="progressChapterLabel" class="text-xs font-medium truncate max-w-[130px] sm:max-w-[260px]">Chương 1</span>
+          <input id="progressSlider" type="range" min="0" max="100" value="0" class="flex-1 accent-[#b8433e] cursor-pointer h-2" aria-label="Thanh tiến độ đọc" />
+          <span id="progressPercentLabel" class="text-xs font-mono w-10 text-right shrink-0">0%</span>
         </div>
         <div class="flex items-center justify-between text-[11px]" style="color: var(--text-muted);">
-          <span id="cfiStatusLabel" class="font-mono truncate max-w-[200px] sm:max-w-md">epubcfi(/6/2!/4/2/1:0)</span>
-          <div class="flex items-center gap-3">
-            <span id="liveSessionTimer" class="font-mono">Phiên đọc: 00:00</span>
-            <button id="btnZenMode" class="underline hover:opacity-80 font-medium">Ẩn thanh (Zen)</button>
-          </div>
+          <span id="cfiStatusLabel" class="font-mono truncate max-w-[160px] sm:max-w-md hidden sm:inline">epubcfi(/6/2!/4/2/1:0)</span>
+          <span id="liveSessionTimer" class="font-mono text-[10px] sm:text-[11px]">Phiên đọc: 00:00</span>
+          <button id="btnZenMode" class="underline hover:opacity-80 font-medium py-0.5 text-[11px]">Ẩn thanh (Zen)</button>
         </div>
+        <!-- Mobile & iPad Portrait Action Bar (< lg) -->
+        <nav id="mobileReaderBar" class="hidden lg:hidden grid grid-cols-6 gap-1 pt-1 border-t" style="border-color: var(--border-color);" aria-label="Thanh đọc sách di động">
+          <button id="btnMobPrev" class="ios-touch-btn rounded-xl hover:bg-black/5 flex-col gap-0.5 text-[10px] font-medium" title="Chương trước" aria-label="Chương trước">
+            <i data-lucide="chevron-left" class="w-4 h-4"></i>
+            <span>Trước</span>
+          </button>
+          <button id="btnMobToc" class="ios-touch-btn rounded-xl hover:bg-black/5 flex-col gap-0.5 text-[10px] font-medium" title="Mục lục" aria-label="Mục lục">
+            <i data-lucide="list" class="w-4 h-4"></i>
+            <span>Mục lục</span>
+          </button>
+          <button id="btnMobSearch" class="ios-touch-btn rounded-xl hover:bg-black/5 flex-col gap-0.5 text-[10px] font-medium" title="Tìm kiếm" aria-label="Tìm kiếm">
+            <i data-lucide="search" class="w-4 h-4"></i>
+            <span>Tìm</span>
+          </button>
+          <button id="btnMobTts" class="ios-touch-btn rounded-xl hover:bg-black/5 flex-col gap-0.5 text-[10px] font-medium" title="Đọc thành tiếng" aria-label="Nghe đọc">
+            <i data-lucide="volume-2" class="w-4 h-4"></i>
+            <span>Nghe</span>
+          </button>
+          <button id="btnMobMore" class="ios-touch-btn rounded-xl hover:bg-black/5 flex-col gap-0.5 text-[10px] font-medium" title="Công cụ đọc" aria-label="Công cụ">
+            <i data-lucide="sliders-horizontal" class="w-4 h-4"></i>
+            <span>Thêm</span>
+          </button>
+          <button id="btnMobNext" class="ios-touch-btn rounded-xl hover:bg-black/5 flex-col gap-0.5 text-[10px] font-medium" title="Chương sau" aria-label="Chương sau">
+            <i data-lucide="chevron-right" class="w-4 h-4"></i>
+            <span>Sau</span>
+          </button>
+        </nav>
       </div>
     </footer>
+
+    <!-- Floating Zen Mode Restore Pill -->
+    <button id="btnExitZen" class="hidden fixed bottom-4 right-4 z-30 px-3 py-2 rounded-full border surface-card/90 backdrop-blur shadow-lg text-xs font-semibold flex items-center gap-1.5 opacity-80 hover:opacity-100 transition" style="bottom: max(1rem, env(safe-area-inset-bottom));" aria-label="Hiện thanh công cụ">
+      <i data-lucide="panel-bottom-open" class="w-3.5 h-3.5 text-[#b8433e]"></i>
+      <span>Hiện thanh</span>
+    </button>
 
     <!-- Mini TTS Player -->
     <div id="ttsMiniBar" class="hidden fixed bottom-16 right-4 z-40 rounded-2xl border shadow-xl surface-card p-3 flex items-center gap-3">
@@ -985,7 +1043,7 @@
       document.body.classList.toggle('is-reading', isReader);
       const rTools = document.getElementById('readerToolsGroup');
       if (rTools) {
-        rTools.classList.toggle('hidden', !isReader);
+        rTools.classList.add('hidden');
         rTools.classList.toggle('lg:flex', isReader);
       }
       const rMobQuick = document.getElementById('readerMobileQuick');
@@ -996,6 +1054,10 @@
       const mobBar = document.getElementById('mobileReaderBar');
       if (mobBar) {
         mobBar.classList.toggle('hidden', !isReader);
+      }
+      const exitZenBtn = document.getElementById('btnExitZen');
+      if (exitZenBtn) {
+        exitZenBtn.classList.toggle('hidden', !(isReader && state.zenMode));
       }
       // Hide DateSim & Profile on <lg while reading so header never crowds on iPhone/iPad
       const btnDS = document.getElementById('btnDateSim');
@@ -1120,7 +1182,8 @@
       const grid = document.getElementById('galleryGrid');
       grid.innerHTML = list.length ? list.map(b => {
         const readList = getReadChapters(b.id);
-        const pct = Math.round((readList.length / Math.max(1, b.chapters.length)) * 100);
+        const totalChCount = b.chapterCount || (b.chapterTitles ? b.chapterTitles.length : 0) || b.chapters.length;
+        const pct = Math.min(100, Math.round((readList.length / Math.max(1, totalChCount)) * 100));
         const isFollowed = state.followingIds.includes(b.id);
         const isFeatured = b.id === featured.id;
         return `
@@ -1139,7 +1202,7 @@
                 <p class="text-xs line-clamp-2 leading-relaxed" style="color: var(--text-muted);">${escapeHtml(b.summary)}</p>
               </div>
               <div class="pt-2.5 border-t flex items-center justify-between text-xs" style="border-color: var(--border-color);">
-                <span style="color: var(--text-muted);">${readList.length}/${b.chapters.length} chương đã đọc</span>
+                <span style="color: var(--text-muted);">${readList.length}/${totalChCount} chương đã đọc</span>
                 <button data-gal-open="${b.id}" class="font-bold text-[#b8433e] hover:underline flex items-center gap-1">
                   Xem chi tiết <i data-lucide="arrow-right" class="w-3.5 h-3.5"></i>
                 </button>
@@ -1555,9 +1618,125 @@
       return html;
     }
 
+    let __continuousRange = { bookId: null, startIdx: 0, endIdx: 0 };
+    let __chapterObserver = null;
+
+    function buildChapterSectionHtml(book, chIdx, isAppended) {
+      const ch = book.chapters[chIdx];
+      if (!ch) return '';
+      const divider = isAppended ? `
+        <div class="mt-14 mb-8 pt-8 border-t" style="border-color: var(--border-color);">
+          <div class="flex items-center justify-between gap-2 mb-2">
+            <span class="text-[11px] font-bold uppercase tracking-widest text-[#b8433e]">Chương ${chIdx + 1} / ${book.chapters.length}</span>
+            <span class="text-[11px] px-2 py-0.5 rounded-full border surface-muted font-semibold">Tiếp theo</span>
+          </div>
+          <h2 class="font-display text-2xl sm:text-3xl font-bold leading-snug">${escapeHtml(ch.title)}</h2>
+        </div>` : '';
+      const paras = ch.paragraphs.map((p, idx) => {
+        const cKey = `${book.id}:${chIdx}:${idx}`;
+        const cList = state.comments[cKey] || [];
+        const commentBtn = state.showComments ? `<button data-comment-key="${cKey}" class="inline-flex items-center gap-1 ml-2 px-2 py-0.5 rounded-full text-xs border surface-muted align-middle">💬 ${cList.length}</button>` : '';
+        const useDropCap = idx === 0 && /^[A-Za-zÀ-ỹĐđ]/.test((p || '').trim());
+        return `<p data-ch-idx="${chIdx}" data-p-idx="${idx}" class="group leading-relaxed ${useDropCap ? 'has-dropcap' : ''}">${renderParagraphWithHighlights(p, book.id, chIdx, idx)}${commentBtn}</p>`;
+      }).join('');
+      return `<section class="chapter-block" data-chapter-idx="${chIdx}">${divider}${paras}</section>`;
+    }
+
+    function bindReaderContentEvents(container) {
+      container.querySelectorAll('mark[data-ann-id]').forEach(m => {
+        if (m.__boundAnn) return; m.__boundAnn = true;
+        m.addEventListener('click', (e) => { e.stopPropagation(); openNotesDrawer(m.getAttribute('data-ann-id')); });
+      });
+      container.querySelectorAll('button[data-comment-key]').forEach(b => {
+        if (b.__boundCmt) return; b.__boundCmt = true;
+        b.addEventListener('click', (e) => { e.stopPropagation(); openCommentsDrawer(b.getAttribute('data-comment-key')); });
+      });
+    }
+
+    function updateReaderChromeForChapter(book, chIdx, pIdx = 0) {
+      const ch = book.chapters[chIdx];
+      if (!ch) return;
+      const prog = getBookProgress(book.id);
+      const changed = prog.chapterIndex !== chIdx;
+      prog.chapterIndex = chIdx;
+      prog.paragraphIndex = pIdx;
+      markChapterAsRead(book.id, chIdx);
+      if (changed) {
+        recordReadingHistory(book.id, chIdx);
+        saveState();
+      }
+      const pct = Math.round(((chIdx + (pIdx + 1) / Math.max(1, ch.paragraphs.length)) / book.chapters.length) * 100);
+      prog.percentage = Math.min(100, Math.max(1, pct));
+      prog.cfi = buildCfi(chIdx, pIdx, 0);
+
+      document.getElementById('chapterFooterIndex').textContent = `Chương ${chIdx + 1} / ${book.chapters.length}`;
+      document.getElementById('progressChapterLabel').textContent = ch.title;
+      document.getElementById('progressSlider').value = prog.percentage;
+      document.getElementById('progressPercentLabel').textContent = prog.percentage + '%';
+      document.getElementById('cfiStatusLabel').textContent = prog.cfi;
+      document.getElementById('btnPrevChapter').disabled = chIdx === 0;
+      document.getElementById('btnNextChapter').disabled = chIdx >= book.chapters.length - 1;
+      const mobPrev = document.getElementById('btnMobPrev');
+      const mobNext = document.getElementById('btnMobNext');
+      if (mobPrev) mobPrev.disabled = chIdx === 0;
+      if (mobNext) mobNext.disabled = chIdx >= book.chapters.length - 1;
+    }
+
+    function appendNextChapterIfReady() {
+      if (state.viewMode !== 'reader' || state.isParallel) return;
+      const book = getBook(state.currentBookId);
+      if (!book || !book.chapters || __continuousRange.bookId !== book.id) return;
+      const nextIdx = __continuousRange.endIdx + 1;
+      if (nextIdx >= book.chapters.length) {
+        const sent = document.getElementById('chapterScrollSentinel');
+        if (sent) sent.textContent = '— Hết sách —';
+        return;
+      }
+      const contentEl = document.getElementById('readerContent');
+      const sentinel = document.getElementById('chapterScrollSentinel');
+      if (!contentEl || !sentinel) return;
+      __continuousRange.endIdx = nextIdx;
+      sentinel.insertAdjacentHTML('beforebegin', buildChapterSectionHtml(book, nextIdx, true));
+      bindReaderContentEvents(contentEl);
+      if (nextIdx >= book.chapters.length - 1) {
+        sentinel.textContent = '— Hết sách —';
+      } else {
+        sentinel.textContent = `Cuộn tiếp để đọc Chương ${nextIdx + 2}...`;
+      }
+    }
+
+    function setupContinuousScrollObserver() {
+      if (__chapterObserver) { __chapterObserver.disconnect(); __chapterObserver = null; }
+      const sentinel = document.getElementById('chapterScrollSentinel');
+      if (!sentinel || !('IntersectionObserver' in window)) return;
+      __chapterObserver = new IntersectionObserver((entries) => {
+        if (entries.some(en => en.isIntersecting)) {
+          appendNextChapterIfReady();
+        }
+      }, { rootMargin: '420px 0px' });
+      __chapterObserver.observe(sentinel);
+    }
+
     function renderReader() {
       const book = getBook(state.currentBookId);
       const prog = getBookProgress(book.id);
+      if (!book.chapters || book.chapters.length === 0) {
+        document.getElementById('headerBookTitle').textContent = book.title;
+        document.getElementById('bookAuthorLabel').textContent = book.author;
+        document.getElementById('chapterTitle').textContent = (book.chapterTitles && book.chapterTitles[prog.chapterIndex]) || 'Đang tải nội dung...';
+        document.getElementById('readerContent').innerHTML = '<div class="py-12 text-center text-sm" style="color: var(--text-muted);">Đang tải nội dung chương truyện...</div>';
+        if (typeof ensureBookLoaded === 'function' && !book.__loadingNow) {
+          book.__loadingNow = true;
+          ensureBookLoaded(book.id).then(() => {
+            book.__loadingNow = false;
+            if (state.viewMode === 'reader' && state.currentBookId === book.id && book.chapters && book.chapters.length > 0) {
+              renderReader();
+              lucide.createIcons();
+            }
+          });
+        }
+        return;
+      }
       if (prog.chapterIndex >= book.chapters.length) prog.chapterIndex = 0;
       const chapter = book.chapters[prog.chapterIndex];
       markChapterAsRead(book.id, prog.chapterIndex);
@@ -1566,31 +1745,18 @@
       document.getElementById('bookAuthorLabel').textContent = book.author;
       document.getElementById('chapterTitle').textContent = chapter.title;
       document.getElementById('chapterReadBadge').textContent = 'ĐÃ ĐỌC';
-      document.getElementById('chapterFooterIndex').textContent = `Chương ${prog.chapterIndex + 1} / ${book.chapters.length}`;
       document.getElementById('btnToggleFollowReader').classList.toggle('text-[#b8433e]', state.followingIds.includes(book.id));
-
-      const contentEl = document.getElementById('readerContent');
-      contentEl.innerHTML = chapter.paragraphs.map((p, idx) => {
-        const cKey = `${book.id}:${prog.chapterIndex}:${idx}`;
-        const cList = state.comments[cKey] || [];
-        const commentBtn = state.showComments ? `<button data-comment-key="${cKey}" class="inline-flex items-center gap-1 ml-2 px-2 py-0.5 rounded-full text-xs border surface-muted align-middle">💬 ${cList.length}</button>` : '';
-        return `<p data-p-idx="${idx}" class="group leading-relaxed">${renderParagraphWithHighlights(p, book.id, prog.chapterIndex, idx)}${commentBtn}</p>`;
-      }).join('');
-
-      contentEl.querySelectorAll('mark[data-ann-id]').forEach(m => m.addEventListener('click', (e) => { e.stopPropagation(); openNotesDrawer(m.getAttribute('data-ann-id')); }));
-      contentEl.querySelectorAll('button[data-comment-key]').forEach(b => b.addEventListener('click', (e) => { e.stopPropagation(); openCommentsDrawer(b.getAttribute('data-comment-key')); }));
-
-      const pct = Math.round(((prog.chapterIndex + (prog.paragraphIndex + 1) / Math.max(1, chapter.paragraphs.length)) / book.chapters.length) * 100);
-      prog.percentage = Math.min(100, Math.max(1, pct));
-      prog.cfi = buildCfi(prog.chapterIndex, prog.paragraphIndex, 0);
-
-      document.getElementById('progressChapterLabel').textContent = chapter.title;
-      document.getElementById('progressSlider').value = prog.percentage;
-      document.getElementById('progressPercentLabel').textContent = prog.percentage + '%';
-      document.getElementById('cfiStatusLabel').textContent = prog.cfi;
       document.getElementById('notesCountBadge').classList.toggle('hidden', state.annotations.filter(a => a.bookId === book.id).length === 0);
-      document.getElementById('btnPrevChapter').disabled = prog.chapterIndex === 0;
-      document.getElementById('btnNextChapter').disabled = prog.chapterIndex >= book.chapters.length - 1;
+
+      __continuousRange = { bookId: book.id, startIdx: prog.chapterIndex, endIdx: prog.chapterIndex };
+      const contentEl = document.getElementById('readerContent');
+      const hasMore = prog.chapterIndex < book.chapters.length - 1;
+      const sentinelHtml = state.isParallel ? '' : `<div id="chapterScrollSentinel" class="py-6 text-center text-xs select-none" style="color: var(--text-muted);">${hasMore ? `Cuộn tiếp để đọc Chương ${prog.chapterIndex + 2}...` : '— Hết sách —'}</div>`;
+      contentEl.innerHTML = buildChapterSectionHtml(book, prog.chapterIndex, false) + sentinelHtml;
+
+      bindReaderContentEvents(contentEl);
+      updateReaderChromeForChapter(book, prog.chapterIndex, prog.paragraphIndex);
+      setupContinuousScrollObserver();
       renderParallelPane();
     }
 
@@ -1600,7 +1766,20 @@
       sPane.classList.remove('hidden'); pPane.classList.add('lg:w-1/2');
       const sel = document.getElementById('parallelBookSelect');
       sel.innerHTML = state.books.map(b => `<option value="${b.id}" ${b.id === state.parallelBookId ? 'selected' : ''}>${escapeHtml(b.title)}</option>`).join('');
-      const pBook = getBook(state.parallelBookId), pChap = pBook.chapters[Math.min(getBookProgress(state.currentBookId).chapterIndex, pBook.chapters.length - 1)];
+      const pBook = getBook(state.parallelBookId);
+      if (!pBook.chapters || pBook.chapters.length === 0) {
+        document.getElementById('parallelChapterTitle').textContent = 'Đang tải sách song song...';
+        document.getElementById('parallelContent').innerHTML = '<p class="text-sm" style="color: var(--text-muted);">Đang tải nội dung...</p>';
+        if (typeof ensureBookLoaded === 'function' && !pBook.__loadingNow) {
+          pBook.__loadingNow = true;
+          ensureBookLoaded(pBook.id).then(() => {
+            pBook.__loadingNow = false;
+            if (state.isParallel && state.parallelBookId === pBook.id) renderParallelPane();
+          });
+        }
+        return;
+      }
+      const pChap = pBook.chapters[Math.min(getBookProgress(state.currentBookId).chapterIndex, pBook.chapters.length - 1)];
       document.getElementById('parallelChapterTitle').textContent = pChap.title;
       document.getElementById('parallelContent').innerHTML = pChap.paragraphs.map(p => `<p>${escapeHtml(normalizeTypography(p))}</p>`).join('');
     }
@@ -1609,12 +1788,10 @@
     document.getElementById('readerWorkspace').addEventListener('click', (e) => {
       const sel = window.getSelection(); if (sel && sel.toString().trim().length > 0) return;
       if (e.target.closest('button, a, input, select, mark')) return;
-      const rect = document.getElementById('readerWorkspace').getBoundingClientRect(), relX = (e.clientX - rect.left) / rect.width;
-      if (window.innerWidth < 640 || state.mobilePreview) {
-        if (relX < 0.22) { changeChapter(-1); return; } else if (relX > 0.78) { changeChapter(1); return; }
-      }
       toggleZenMode();
     });
+    const btnExitZen = document.getElementById('btnExitZen');
+    if (btnExitZen) btnExitZen.addEventListener('click', () => toggleZenMode(false));
 
     function changeChapter(delta) {
       const book = getBook(state.currentBookId), prog = getBookProgress(book.id), next = prog.chapterIndex + delta;
@@ -1632,14 +1809,34 @@
       openChapterInReader(book.id, idx);
     });
 
-    document.addEventListener('mouseup', () => {
+    function updateSelectionPopover() {
       const sel = window.getSelection(), text = sel ? sel.toString().trim() : '', pop = document.getElementById('selectionPopover');
-      if (!text || text.length < 2 || !sel.anchorNode || !document.getElementById('readerContent').contains(sel.anchorNode)) { pop.classList.add('hidden'); return; }
+      const readerEl = document.getElementById('readerContent');
+      if (!text || text.length < 2 || !sel.rangeCount || !sel.anchorNode || !readerEl || !readerEl.contains(sel.anchorNode)) {
+        pop.classList.add('hidden');
+        return;
+      }
       const pEl = sel.anchorNode.nodeType === 3 ? sel.anchorNode.parentElement.closest('p') : sel.anchorNode.closest('p');
-      const pIdx = pEl ? parseInt(pEl.getAttribute('data-p-idx') || '0', 10) : 0, range = sel.getRangeAt(0), rect = range.getBoundingClientRect(), prog = getBookProgress(state.currentBookId);
-      currentSelection = { bookId: state.currentBookId, chapterIndex: prog.chapterIndex, paragraphIndex: pIdx, text, cfiRange: buildCfi(prog.chapterIndex, pIdx, range.startOffset) };
-      pop.style.top = Math.max(68, rect.top - 48) + 'px'; pop.style.left = Math.min(window.innerWidth - 280, Math.max(12, rect.left + rect.width / 2 - 130)) + 'px';
+      const pIdx = pEl ? parseInt(pEl.getAttribute('data-p-idx') || '0', 10) : 0;
+      const prog = getBookProgress(state.currentBookId);
+      const chIdx = (pEl && pEl.hasAttribute('data-ch-idx')) ? parseInt(pEl.getAttribute('data-ch-idx'), 10) : prog.chapterIndex;
+      const range = sel.getRangeAt(0), rect = range.getBoundingClientRect();
+      currentSelection = { bookId: state.currentBookId, chapterIndex: chIdx, paragraphIndex: pIdx, text, cfiRange: buildCfi(chIdx, pIdx, range.startOffset) };
+      const popWidth = Math.min(280, window.innerWidth - 24);
+      const preferBelow = rect.top < 120 || ('ontouchstart' in window && rect.bottom + 64 < window.innerHeight - 90);
+      const topPos = preferBelow ? Math.min(window.innerHeight - 110, rect.bottom + 12) : Math.max(72, rect.top - 52);
+      const leftPos = Math.min(window.innerWidth - popWidth - 12, Math.max(12, rect.left + rect.width / 2 - popWidth / 2));
+      pop.style.top = topPos + 'px';
+      pop.style.left = leftPos + 'px';
       pop.classList.remove('hidden');
+    }
+    let __selTimer = null;
+    document.addEventListener('mouseup', () => setTimeout(updateSelectionPopover, 20));
+    document.addEventListener('touchend', () => { clearTimeout(__selTimer); __selTimer = setTimeout(updateSelectionPopover, 240); }, { passive: true });
+    document.addEventListener('selectionchange', () => {
+      if (state.viewMode !== 'reader') return;
+      clearTimeout(__selTimer);
+      __selTimer = setTimeout(updateSelectionPopover, 220);
     });
 
     document.querySelectorAll('[data-hl-color]').forEach(btn => btn.addEventListener('click', () => {
@@ -1846,6 +2043,7 @@
     bindProxy('btnMobToc', 'btnOpenToc');
     bindProxy('btnMobSearch', 'btnOpenSearch');
     bindProxy('btnMobTts', 'btnToggleTts');
+    bindProxy('btnMobNext', 'btnNextChapter');
     const btnOpenReaderMore = document.getElementById('btnOpenReaderMore');
     if (btnOpenReaderMore) btnOpenReaderMore.addEventListener('click', openReaderToolsSheet);
     const btnMobMore = document.getElementById('btnMobMore');
@@ -1903,13 +2101,10 @@
     const __origSaveState = typeof saveState === 'function' ? saveState : null;
     saveState = function() {
       try {
-        const compactBooks = (state.books || []).map(b => {
-          if (b.origin === 'custom') return b;
-          const copy = Object.assign({}, b);
-          copy.chapters = [];
-          return copy;
-        });
-        const toSave = Object.assign({}, state, { books: compactBooks });
+        const builtInIds = new Set(SAMPLE_BOOKS.map(b => b.id));
+        const customBooks = (state.books || []).filter(b => b.origin === 'custom' || !builtInIds.has(b.id));
+        const toSave = Object.assign({}, state, { customBooks });
+        delete toSave.books;
         localStorage.setItem(STORAGE_KEY, JSON.stringify(toSave));
       } catch (err) {
         console.warn('saveState warning:', err);
@@ -1927,33 +2122,31 @@
       __origOpenChapterInReader(bookId, chapterIndex);
     };
 
-    // Swipe Left/Right on iPhone & iPad to change chapters
-    (function setupReaderSwipe() {
-      const rw = document.getElementById('readerWorkspace');
-      if (!rw) return;
-      let startX = 0, startY = 0, startTime = 0;
-      rw.addEventListener('touchstart', (e) => {
-        if (e.touches.length !== 1) return;
-        startX = e.touches[0].clientX;
-        startY = e.touches[0].clientY;
-        startTime = Date.now();
-      }, { passive: true });
-      rw.addEventListener('touchend', (e) => {
-        if (state.viewMode !== 'reader' || e.changedTouches.length !== 1) return;
-        const sel = window.getSelection && window.getSelection().toString();
-        if (sel && sel.length > 0) return;
-        const dx = e.changedTouches[0].clientX - startX;
-        const dy = e.changedTouches[0].clientY - startY;
-        const dt = Date.now() - startTime;
-        if (dt < 600 && Math.abs(dx) > 85 && Math.abs(dy) < 50) {
-          if (dx < 0) {
-            const btnNext = document.getElementById('btnNextChapter');
-            if (btnNext && !btnNext.disabled) btnNext.click();
-          } else {
-            const btnPrev = document.getElementById('btnPrevChapter');
-            if (btnPrev && !btnPrev.disabled) btnPrev.click();
+    // Continuous Scroll Active Chapter Tracker
+    (function setupContinuousChapterTracker() {
+      let __scrollTick = null;
+      window.addEventListener('scroll', () => {
+        if (state.viewMode !== 'reader' || __scrollTick) return;
+        __scrollTick = setTimeout(() => {
+          __scrollTick = null;
+          if (state.viewMode !== 'reader') return;
+          const book = getBook(state.currentBookId);
+          if (!book || !book.chapters || book.chapters.length === 0) return;
+          const blocks = document.querySelectorAll('#readerContent .chapter-block');
+          if (!blocks.length) return;
+          const anchorY = window.innerHeight * 0.35;
+          let activeIdx = parseInt(blocks[0].getAttribute('data-chapter-idx') || '0', 10);
+          blocks.forEach(blk => {
+            const rect = blk.getBoundingClientRect();
+            if (rect.top <= anchorY) {
+              activeIdx = parseInt(blk.getAttribute('data-chapter-idx') || '0', 10);
+            }
+          });
+          updateReaderChromeForChapter(book, activeIdx, 0);
+          if ((window.innerHeight + window.scrollY) >= document.documentElement.scrollHeight - 450) {
+            appendNextChapterIfReady();
           }
-        }
+        }, 120);
       }, { passive: true });
     })();
 
@@ -2069,25 +2262,28 @@
           await navigator.clipboard.writeText(payload);
           showToast('Đã sao chép mã tiến độ vào bộ nhớ tạm!');
         } catch (_) {
-          prompt('Copy đoạn mã dưới đây:', payload);
+          openModal('Sao chép mã tiến độ', `<div class="space-y-3"><p class="text-xs" style="color: var(--text-muted);">Chọn toàn bộ và sao chép đoạn mã dưới đây:</p><textarea readonly rows="4" class="w-full rounded-xl border p-3 text-xs font-mono surface-card">${escapeHtml(payload)}</textarea></div>`);
         }
       });
       document.getElementById('btnImportSyncCode').addEventListener('click', () => {
-        const code = prompt('Dán mã tiến độ đã sao chép từ thiết bị kia:');
-        if (!code) return;
-        try {
-          const data = JSON.parse(decodeURIComponent(escape(atob(code.trim()))));
-          if (data.readingHistory) state.readingHistory = data.readingHistory;
-          if (data.readChaptersByAccount) state.readChaptersByAccount = Object.assign({}, state.readChaptersByAccount, data.readChaptersByAccount);
-          if (data.followingIds) state.followingIds = data.followingIds;
-          if (typeof data.readingSecondsTotal === 'number') state.readingSecondsTotal = data.readingSecondsTotal;
-          saveState();
-          renderApp();
-          openProfileModal();
-          showToast('Đã đồng bộ tiến độ thành công!');
-        } catch (_) {
-          showToast('Mã đồng bộ không hợp lệ.');
-        }
+        openModal('Dán mã đồng bộ', `<div class="space-y-3"><p class="text-xs" style="color: var(--text-muted);">Dán mã tiến độ đã sao chép từ thiết bị kia:</p><textarea id="txtImportSyncCode" rows="4" class="w-full rounded-xl border p-3 text-xs font-mono surface-card" placeholder="Dán mã vào đây..."></textarea><button id="btnConfirmImportSync" class="px-4 py-2 rounded-xl bg-[#b8433e] text-white text-xs font-semibold">Áp dụng đồng bộ</button></div>`);
+        document.getElementById('btnConfirmImportSync').addEventListener('click', () => {
+          const code = (document.getElementById('txtImportSyncCode').value || '').trim();
+          if (!code) return;
+          try {
+            const data = JSON.parse(decodeURIComponent(escape(atob(code))));
+            if (data.readingHistory) state.readingHistory = data.readingHistory;
+            if (data.readChaptersByAccount) state.readChaptersByAccount = Object.assign({}, state.readChaptersByAccount, data.readChaptersByAccount);
+            if (data.followingIds) state.followingIds = data.followingIds;
+            if (typeof data.readingSecondsTotal === 'number') state.readingSecondsTotal = data.readingSecondsTotal;
+            saveState();
+            renderApp();
+            openProfileModal();
+            showToast('Đã đồng bộ tiến độ thành công!');
+          } catch (_) {
+            showToast('Mã đồng bộ không hợp lệ.');
+          }
+        });
       });
     };
 
@@ -2194,7 +2390,8 @@
           state.readChaptersByAccount[email.toLowerCase()] = data.readChapters;
         }
         if (Array.isArray(data.followingIds)) state.followingIds = data.followingIds;
-        if (Array.isArray(data.notes)) state.notes = data.notes;
+        if (Array.isArray(data.annotations)) state.annotations = data.annotations;
+        else if (Array.isArray(data.notes)) state.annotations = data.notes;
         if (typeof data.readingSecondsTotal === 'number') {
           state.readingSecondsTotal = Math.max(state.readingSecondsTotal || 0, data.readingSecondsTotal);
         }
@@ -2216,7 +2413,7 @@
             readingHistory: state.readingHistory || [],
             readChapters: (state.readChaptersByAccount && state.readChaptersByAccount[emailKey]) || {},
             followingIds: state.followingIds || [],
-            notes: state.notes || [],
+            annotations: state.annotations || [],
             readingSecondsTotal: state.readingSecondsTotal || 0,
             updatedAt: new Date().toISOString()
           }, { merge: true });
@@ -2242,13 +2439,11 @@
 
     function saveStateLocalOnly() {
       try {
-        const compactBooks = (state.books || []).map(b => {
-          if (b.origin === 'custom') return b;
-          const copy = Object.assign({}, b);
-          copy.chapters = [];
-          return copy;
-        });
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(Object.assign({}, state, { books: compactBooks })));
+        const builtInIds = new Set(SAMPLE_BOOKS.map(b => b.id));
+        const customBooks = (state.books || []).filter(b => b.origin === 'custom' || !builtInIds.has(b.id));
+        const toSave = Object.assign({}, state, { customBooks });
+        delete toSave.books;
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(toSave));
       } catch (_) {}
     }
 
@@ -2304,18 +2499,21 @@
       `;
       body.appendChild(fbBox);
       document.getElementById('btnConfigFirebase').addEventListener('click', () => {
-        const raw = prompt('Dán đoạn firebaseConfig (dạng {"apiKey":"...","authDomain":"...","projectId":"...",...}):');
-        if (!raw) return;
-        try {
-          const parsed = JSON.parse(raw.trim());
-          if (!parsed.apiKey || !parsed.projectId) throw new Error('Thiếu apiKey hoặc projectId');
-          localStorage.setItem('nna_firebase_config_v1', JSON.stringify(parsed));
-          initFirebaseIfConfigured();
-          openProfileModal();
-          showToast('Đã kết nối Firebase thành công!');
-        } catch (e) {
-          alert('Cấu hình chưa đúng định dạng JSON. Hãy gửi đoạn firebaseConfig cho trợ lý gắn sẵn vào file index.html để mọi máy tự kết nối.');
-        }
+        openModal('Cấu hình Firebase Firestore', `<div class="space-y-3"><p class="text-xs" style="color: var(--text-muted);">Dán đoạn firebaseConfig (JSON dạng {"apiKey":"...","authDomain":"...","projectId":"..."}):</p><textarea id="txtFbConfigInput" rows="5" class="w-full rounded-xl border p-3 text-xs font-mono surface-card" placeholder='{"apiKey":"...","projectId":"..."}'></textarea><button id="btnSaveFbConfig" class="px-4 py-2 rounded-xl bg-[#b8433e] text-white text-xs font-semibold">Lưu cấu hình</button></div>`);
+        document.getElementById('btnSaveFbConfig').addEventListener('click', () => {
+          const raw = (document.getElementById('txtFbConfigInput').value || '').trim();
+          if (!raw) return;
+          try {
+            const parsed = JSON.parse(raw);
+            if (!parsed.apiKey || !parsed.projectId) throw new Error('Thiếu apiKey hoặc projectId');
+            localStorage.setItem('nna_firebase_config_v1', JSON.stringify(parsed));
+            initFirebaseIfConfigured();
+            openProfileModal();
+            showToast('Đã kết nối Firebase thành công!');
+          } catch (e) {
+            showToast('Cấu hình JSON chưa hợp lệ (cần có apiKey và projectId).');
+          }
+        });
       });
     };
 
