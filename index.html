@@ -1575,14 +1575,44 @@
         </div>
       `).join('');
       document.querySelectorAll('[data-upvote-topic]').forEach(b => b.addEventListener('click', () => {
-        const t = state.forumTopics.find(x => x.id === b.getAttribute('data-upvote-topic'));
-        if (t) { t.upvotes += 1; saveState(); renderForum(); }
+        const tid = b.getAttribute('data-upvote-topic');
+        const t = state.forumTopics.find(x => x.id === tid);
+        if (t) {
+          t.upvotes += 1;
+          saveStateLocalOnly();
+          renderForum();
+          if (typeof pushForumChange === 'function') {
+            pushForumChange(topics => {
+              const target = topics.find(x => x.id === tid);
+              if (target) target.upvotes = (target.upvotes || 0) + 1;
+              return topics;
+            });
+          }
+        }
       }));
-      document.querySelectorAll('[data-reply-send]').forEach(b => b.addEventListener('click', () => {
-        const id = b.getAttribute('data-reply-send'), inp = document.querySelector(`[data-reply-input="${id}"]`), v = inp ? inp.value.trim() : '';
+      const submitReply = (id) => {
+        const inp = document.querySelector(`[data-reply-input="${id}"]`), v = inp ? inp.value.trim() : '';
         if (!v) return;
         const t = state.forumTopics.find(x => x.id === id);
-        if (t) { t.replies.push({ author: state.user.loggedIn ? state.user.name : 'Độc giả', text: v, time: 'Vừa xong' }); saveState(); renderForum(); }
+        if (!t) return;
+        const replyObj = { id: 'rep_' + Date.now(), author: state.user.loggedIn ? state.user.name : 'Độc giả', text: v, time: 'Vừa xong' };
+        t.replies.push(replyObj);
+        saveStateLocalOnly();
+        renderForum();
+        if (typeof pushForumChange === 'function') {
+          pushForumChange(topics => {
+            const target = topics.find(x => x.id === id);
+            if (target) {
+              target.replies = Array.isArray(target.replies) ? target.replies : [];
+              target.replies.push(replyObj);
+            }
+            return topics;
+          });
+        }
+      };
+      document.querySelectorAll('[data-reply-send]').forEach(b => b.addEventListener('click', () => submitReply(b.getAttribute('data-reply-send'))));
+      document.querySelectorAll('[data-reply-input]').forEach(inp => inp.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') { e.preventDefault(); submitReply(inp.getAttribute('data-reply-input')); }
       }));
     }
     document.querySelectorAll('[data-forum-cat]').forEach(b => b.addEventListener('click', () => { state.forumCategory = b.getAttribute('data-forum-cat'); saveState(); renderForum(); }));
@@ -1603,8 +1633,17 @@
       document.getElementById('btnSubmitTopic').addEventListener('click', () => {
         const title = document.getElementById('fTitle').value.trim(), content = document.getElementById('fContent').value.trim();
         if (!title || !content) return;
-        state.forumTopics.unshift({ id: 'ft_' + Date.now(), category: document.getElementById('fCat').value, bookTitle: document.getElementById('fBook').value, title, content, author: state.user.loggedIn ? state.user.name : 'Độc giả', time: 'Vừa xong', upvotes: 1, replies: [] });
-        saveState(); closeModal(); renderForum();
+        const newTopic = { id: 'ft_' + Date.now(), category: document.getElementById('fCat').value, bookTitle: document.getElementById('fBook').value, title, content, author: state.user.loggedIn ? state.user.name : 'Độc giả', time: 'Vừa xong', upvotes: 1, replies: [] };
+        state.forumTopics.unshift(newTopic);
+        saveStateLocalOnly();
+        closeModal();
+        renderForum();
+        if (typeof pushForumChange === 'function') {
+          pushForumChange(topics => {
+            topics.unshift(newTopic);
+            return topics;
+          });
+        }
       });
     });
 
@@ -2361,6 +2400,8 @@
           if (state.viewMode === 'hub' && state.hubTab === 'forum') renderForum();
           __fbApplyingRemote = false;
         }
+      }, (err) => {
+        console.warn('Forum listener error:', err);
       });
 
       // 3. Weekly Poll votes
@@ -2418,11 +2459,8 @@
             updatedAt: new Date().toISOString()
           }, { merge: true });
         }
-        // Push community forum topics
-        await __fbDb.collection('public_data').doc('forum').set({
-          topics: state.forumTopics || [],
-          updatedAt: new Date().toISOString()
-        }, { merge: true });
+        // Note: Forum topics are pushed transactionally via pushForumChange() only when posting/replying/upvoting,
+        // so background reading-timer saves never overwrite another tab's comments.
 
         // Push custom books ONLY if verified owner
         if (serverVerifyOwnerPermission(state.user)) {
@@ -2446,6 +2484,40 @@
         localStorage.setItem(STORAGE_KEY, JSON.stringify(toSave));
       } catch (_) {}
     }
+
+    // Transactional Forum Sync (prevents tabs from overwriting each other + surfaces permission errors)
+    async function pushForumChange(mutatorFn) {
+      if (!__fbDb) return;
+      const ref = __fbDb.collection('public_data').doc('forum');
+      try {
+        await __fbDb.runTransaction(async (tx) => {
+          const snap = await tx.get(ref);
+          const baseTopics = (snap.exists && Array.isArray(snap.data().topics))
+            ? JSON.parse(JSON.stringify(snap.data().topics))
+            : JSON.parse(JSON.stringify(DEFAULT_FORUM_TOPICS));
+          const updated = mutatorFn(baseTopics) || baseTopics;
+          tx.set(ref, { topics: updated, updatedAt: new Date().toISOString() }, { merge: true });
+        });
+      } catch (err) {
+        console.warn('Forum sync error:', err);
+        const msg = (err && err.code === 'permission-denied')
+          ? 'Chưa đồng bộ được bình luận lên máy chủ (cần đăng nhập Google hoặc mở quyền ghi Firestore).'
+          : 'Không đồng bộ được bình luận lên máy chủ.';
+        showToast(msg);
+      }
+    }
+
+    // Cross-tab localStorage sync (so opening another tab on the same browser updates immediately)
+    window.addEventListener('storage', (e) => {
+      if (e.key !== STORAGE_KEY || !e.newValue) return;
+      try {
+        const parsed = JSON.parse(e.newValue);
+        if (Array.isArray(parsed.forumTopics)) {
+          state.forumTopics = parsed.forumTopics;
+          if (state.viewMode === 'hub' && state.hubTab === 'forum') renderForum();
+        }
+      } catch (_) {}
+    });
 
     // Hook saveState to also push to Firestore
     saveState = function() {
